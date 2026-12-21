@@ -8,7 +8,6 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ffe6ec">
-<meta name="claude:search" content="Calculadora de presupuestos para arreglos de costura. Se elige cada arreglo de un menú con el tarifario de octubre al 5 de diciembre de 2026, se indica la cantidad, se suma el 10% si se ponen los hilos, se aplica descuento por efectivo o transferencia y se envía el presupuesto por WhatsApp. Diseño simple para usar desde el celular, con una cinta métrica amarilla marcando el total.">
 <style>
 :root{--bg:#eef1f5;--card:#fff;--ink:#1c2333;--mut:#5d6679;--line:#d9dee7;--acc:#2f4b7c;--acc-ink:#fff;--soft:#e4eaf5;--tape:#f4c430;--tape-ink:#2a2200;--bad:#b3261e;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -61,12 +60,24 @@ pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 system-ui,sans-seri
 .acts .btn{flex:1;min-width:140px}
 .ok{font-size:14px;color:var(--acc);min-height:20px;margin:8px 0 0}
 @media (prefers-reduced-motion:no-preference){.btn{transition:transform .08s}.btn:active{transform:scale(.97)}}
+
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px;font:700 17px Georgia,"Iowan Old Style",serif}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";color:var(--mut);font-size:22px;line-height:1;margin-left:6px}
+details.sec[open]>summary::after{content:"−"}
+.bg{margin-left:auto;font:600 14px system-ui,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+.body{padding:0 14px 14px}
+.row{display:grid;grid-template-columns:1fr 100px;gap:10px}
+.body>.btn{width:100%;margin:2px 0 8px}
+.tr.sub{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;font-weight:600}
+h3{font:700 15px Georgia,serif;margin:14px 0 8px}
 </style>
 </head>
 <body>
 <main>
 <h1>Presupuesto de arreglos</h1>
-<p class="sub">Tarifario SATADTyA, octubre al 5 de diciembre de 2026</p>
+<p class="sub">Tarifarios SATADTyA, octubre al 5 de diciembre de 2026</p>
 
 <section>
 <h2>Cliente</h2>
@@ -76,28 +87,16 @@ pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 system-ui,sans-seri
 <label class="f">Tu nombre o el de tu taller<input id="tal" type="text" autocomplete="off" placeholder="Aparece arriba del presupuesto"></label>
 </section>
 
-<section>
-<h2>Arreglos</h2>
-<div class="add">
-<select id="arr" aria-label="Arreglo"></select>
-<input id="qty" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad">
-</div>
-<p style="margin:10px 0"><button class="btn" id="addb" type="button">Agregar arreglo</button></p>
-<div id="lines"></div>
-<p class="note">Los precios son sugeridos y no incluyen insumos. Podés cambiar el precio de cada línea, por ejemplo en los que dicen “desde”.</p>
-</section>
+<h2 style="margin:16px 2px 10px">Trabajos</h2>
+<div id="sectores"></div>
 
 <section>
 <h2>Total</h2>
-<div class="chk"><input id="hilos" type="checkbox"><label for="hilos">Pongo yo los hilos (+10%)<br><span class="hint" style="margin:0">Según el tarifario, si el cliente no trae los hilos se suma un 10%.</span></label></div>
+<div id="resumen"></div>
+<div class="chk" style="margin-top:12px"><input id="hilos" type="checkbox"><label for="hilos">Pongo yo los hilos (+10%)<br><span class="hint" style="margin:0">Según el tarifario, si el cliente no trae los hilos se suma un 10 % al trabajo, sin contar los insumos.</span></label></div>
 <div class="two">
 <label class="f" style="margin:0">Forma de pago<select id="pago"><option>Efectivo</option><option>Transferencia</option><option>A convenir</option></select></label>
 <label class="f" style="margin:0">Descuento %<input id="desc" type="number" inputmode="decimal" min="0" max="100" placeholder="0"></label>
-</div>
-<div style="margin-top:12px">
-<div class="tr"><span>Subtotal</span><span id="rsub">$0</span></div>
-<div class="tr" id="rh" hidden><span>Hilos (+10%)</span><span id="rhv"></span></div>
-<div class="tr neg" id="rd" hidden><span id="rdl"></span><span id="rdv"></span></div>
 </div>
 <div class="tape"><b>Total</b><strong id="rtot">$0</strong></div>
 </section>
@@ -112,147 +111,17 @@ pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 system-ui,sans-seri
 <p class="ok" id="ok" role="status"></p>
 <p style="margin:6px 0 0"><button class="btn alt" id="nuevo" type="button">Nuevo presupuesto</button></p>
 </section>
+
+<section>
+<h2>Mis precios</h2>
+<p class="note" style="margin:0 0 10px">Cuando cambiás un precio y tildás “Guardar este precio como mío”, queda guardado en este celular o computadora. Los demás dispositivos no se tocan.</p>
+<p class="note" id="nprop" style="margin:0 0 10px"></p>
+<button class="btn alt" id="reset" type="button">Volver a los precios del tarifario</button>
+</section>
 </main>
-
-<script>
-const T=[
-["Ruedos","Ruedo pantalón (jeans, deportivo o de vestir)",8534],
-["Ruedos","Ruedo pantalón de vestir a mano, con plancha",12890],
-["Ruedos","Ruedo de pollera (con plancha)",13879],
-["Ruedos","Ruedo remera o vestido (con plancha)",9642],
-["Ruedos","Ruedo de falda o pollera campana desde 90°",10380],
-["Ruedos","Doble campana desde",18147],
-["Cierres","Cambio de cierre de pantalón o pollera",9627],
-["Cierres","Cambio de cierre en campera deportiva",13879],
-["Cierres","Cambio de cierre en campera con tapa o vista",14957],
-["Cierres","Cambio de cierre en campera con tapa, botón o broche hasta 60 cm",17098],
-["Cierres","Cambio de cierre en campera de cuero empavonado",46584],
-["Cierres","Cambio de cierre en mochilas",17630],
-["Achicar y agrandar","Achicar o agrandar cintura (dobles costuras o pespuntes)",15518],
-["Achicar y agrandar","Achicar o agrandar camisa o vestido",20612],
-["Achicar y agrandar","Achicar o agrandar campera sin material, desde",16198],
-["Achicar y agrandar","Achicar o agrandar campera con forro, desde",20612],
-["Achicar y agrandar","Achicar o agrandar pantalón (tipo deportivo)",14957],
-["Achicar y agrandar","Agrandar pantalón (jeans o de vestir)",21705],
-["Achicar y agrandar","Achupinar de cintura a puño (jeans o de vestir)",19874],
-["Achicar y agrandar","Desde cintura a cadera",13274],
-["Achicar y agrandar","Desde cintura a rodilla",14677],
-["Achicar y agrandar","Desde rodilla a puño",12831],
-["Achicar y agrandar","Achicar o entallar remera (un talle)",5537],
-["Achicar y agrandar","Achicar o entallar camisa completa",13259],
-["Achicar y agrandar","Alargar tiro de pantalón",11694],
-["Achicar y agrandar","Quitar mangas y hacer terminación como chaleco",7028],
-["Cambios y colocaciones","Cambio de bolsillo (cada uno, delantero de pantalón)",9302],
-["Cambios y colocaciones","Cambio de bolsillo plaque (cada uno)",4622],
-["Cambios y colocaciones","Dar vuelta cuello (descoser, planchar, reemplazar o zurcir una parte)",13879],
-["Cambios y colocaciones","Cambio o colocación de puños en buzo o campera",7058],
-["Cambios y colocaciones","Cambio de forro en campera, desde",24673],
-["Cambios y colocaciones","Cambio de cuello de campera, desde",12654],
-["Cambios y colocaciones","Cambio de forro en saco o tapado, desde",33119],
-["Cambios y colocaciones","Colocación de botón a mano",1289],
-["Cambios y colocaciones","Colocación de broches sin broche",2362],
-["Cambios y colocaciones","Colocación de logos o insignias",1011],
-["Cambios y colocaciones","Colocación de parches pequeños (sin descoser), desde",5862],
-["Cambios y colocaciones","Colocación de parches, desde",11738],
-["Cambios y colocaciones","Colocación de pitucones o parches con plancha (por unidad)",4592],
-["Cambios y colocaciones","Colocación de elástico en cintura",9834],
-["Cambios y colocaciones","Ojales a máquina",1076],
-["Por hora y por metro","Hora modista (atención personalizada, asesoramiento y moldería)",16729],
-["Por hora y por metro","Hora de corte (prendas exclusivas o más de una tela)",23861],
-["Por hora y por metro","Metro lineal, precio por hora (cierres, vivos, abrojos, argollas, volados)",4259],
-["Por hora y por metro","Metro lineal en sábanas, cortinas o manteles (sin hilos)",3957],
-["Por hora y por metro","Metro lineal una sola tela, por hora con hilos (solo recta)",4259],
-["Por hora y por metro","Roulotte por metro",5773],
-["Reparaciones","Repasar costuras, desde",6777],
-["Reparaciones","Zurcidos y repaso de costura pequeños, desde",1011]
-];
-const $=s=>document.querySelector(s);
-const fm=n=>"$"+Math.round(n).toLocaleString("es-AR");
-let L=[],nid=1;
-
-(function(){let h="",g="";T.forEach((t,i)=>{if(t[0]!==g){if(g)h+="</optgroup>";h+='<optgroup label="'+t[0]+'">';g=t[0]}h+='<option value="'+i+'">'+t[1]+" — "+fm(t[2])+"</option>"});$("#arr").innerHTML=h+"</optgroup>"})();
-
-try{const s=localStorage.getItem("taller");if(s)$("#tal").value=s}catch(e){}
-
-function draw(){
- const box=$("#lines");
- if(!L.length){box.innerHTML='<p class="empty">Todavía no agregaste arreglos. Elegí uno del menú y tocá “Agregar arreglo”.</p>'}
- else{box.innerHTML=L.map(l=>'<div class="ln" data-id="'+l.id+'"><div class="nm">'+l.name+'</div><div class="rw"><div class="st"><button type="button" data-a="m" aria-label="Menos">−</button><span>'+l.qty+'</span><button type="button" data-a="p" aria-label="Más">+</button></div><label class="pr">$<input type="number" inputmode="numeric" min="0" value="'+l.price+'" data-a="pr" aria-label="Precio unitario"></label><b class="sb">'+fm(l.price*l.qty)+'</b><button type="button" class="x" data-a="x" aria-label="Quitar">×</button></div></div>').join("")}
- calc();
-}
-
-function calc(){
- const sub=L.reduce((a,l)=>a+l.price*l.qty,0);
- const h=$("#hilos").checked?sub*0.1:0;
- const d=Math.min(100,Math.max(0,parseFloat($("#desc").value)||0));
- const base=sub+h,dm=base*d/100,tot=base-dm;
- const pago=$("#pago").value;
- document.querySelectorAll(".ln").forEach(el=>{const l=L.find(x=>x.id==el.dataset.id);if(l)el.querySelector(".sb").textContent=fm(l.price*l.qty)});
- $("#rsub").textContent=fm(sub);
- $("#rh").hidden=!h;$("#rhv").textContent=fm(h);
- const dl=(pago==="A convenir"?"Descuento":"Descuento por "+pago.toLowerCase())+" ("+d+"%)";
- $("#rd").hidden=!dm;$("#rdl").textContent=dl;$("#rdv").textContent="−"+fm(dm);
- $("#rtot").textContent=fm(tot);
-
- const cli=$("#cli").value.trim(),tal=$("#tal").value.trim();
- const ln="──────────────\n";
- let m="🧵 *PRESUPUESTO DE ARREGLOS*\n";
- if(tal)m+=tal+"\n";
- m+=ln;
- m+="📅 Fecha: "+new Date().toLocaleDateString("es-AR")+"\n";
- if(cli)m+="👤 Cliente: "+cli+"\n";
- m+="\n*Detalle*\n";
- if(L.length){L.forEach(l=>{m+="▪️ "+l.name+"\n"+(l.qty>1?"    "+l.qty+" × "+fm(l.price)+" = ":"    ")+"*"+fm(l.price*l.qty)+"*\n"})}
- else m+="(sin arreglos todavía)\n";
- m+=ln;
- m+="Subtotal: "+fm(sub)+"\n";
- if(h)m+="Hilos (+10%): "+fm(h)+"\n";
- if(dm)m+=dl+": −"+fm(dm)+"\n";
- m+="💰 *TOTAL: "+fm(tot)+"*\n";
- if(pago!=="A convenir")m+="💳 Forma de pago: "+pago+"\n";
- m+="\n¡Gracias por tu consulta! 🙌";
- $("#msg").textContent=m;
-
- let tel=$("#tel").value.replace(/\D/g,"");
- if(tel){tel=tel.replace(/^0+/,"");if(!tel.startsWith("54"))tel="549"+tel}
- $("#wa").href="https://wa.me/"+tel+"?text="+encodeURIComponent(m);
-}
-
-$("#addb").onclick=()=>{
- const t=T[+$("#arr").value],q=Math.max(1,parseInt($("#qty").value)||1);
- const ex=L.find(l=>l.name===t[1]&&l.price===t[2]);
- if(ex)ex.qty+=q;else L.push({id:nid++,name:t[1],price:t[2],qty:q});
- $("#qty").value=1;draw();
-};
-$("#qty").addEventListener("keydown",e=>{if(e.key==="Enter")$("#addb").click()});
-
-$("#lines").addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b)return;
- const el=b.closest(".ln"),l=L.find(x=>x.id==el.dataset.id);if(!l)return;
- if(b.dataset.a==="p")l.qty++;
- else if(b.dataset.a==="m")l.qty=Math.max(1,l.qty-1);
- else if(b.dataset.a==="x")L=L.filter(x=>x!==l);
- draw();
-});
-$("#lines").addEventListener("input",e=>{
- if(e.target.dataset.a!=="pr")return;
- const l=L.find(x=>x.id==e.target.closest(".ln").dataset.id);
- if(l){l.price=Math.max(0,parseFloat(e.target.value)||0);calc()}
-});
-
-["#cli","#tel","#desc","#hilos","#pago"].forEach(s=>$(s).addEventListener("input",calc));
-$("#pago").addEventListener("change",calc);
-$("#tal").addEventListener("input",()=>{try{localStorage.setItem("taller",$("#tal").value)}catch(e){}calc()});
-
-$("#cp").onclick=async()=>{
- const t=$("#msg").textContent;let ok=false;
- try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
- if(!ok){try{const r=document.createRange();r.selectNodeContents($("#msg"));const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand("copy")}catch(e){}}
- $("#ok").textContent=ok?"Texto copiado.":"No se pudo copiar. Mantené apretado el texto para seleccionarlo.";
-};
-$("#nuevo").onclick=()=>{L=[];["#cli","#tel","#desc"].forEach(s=>$(s).value="");$("#hilos").checked=false;$("#ok").textContent="";draw()};
-
-draw();
-</script>
+<script src="tarifarios.js"></script>
+<script src="model.js"></script>
+<script src="view.js"></script>
+<script src="controller.js"></script>
 </body>
 </html>
