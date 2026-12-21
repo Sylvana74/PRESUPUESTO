@@ -1,80 +1,232 @@
-/* CONTROLADOR: escucha lo que hace la persona y le pide al modelo y a la vista que se actualicen. */
-class Controlador {
-  constructor(m, v) {
-    this.m = m; this.v = v;
-    v.montar(); v.render();
+/* CONTROLADOR: coordina eventos de la vista con operaciones del modelo. No toca el DOM. */
+function Controlador(m, v)
+{
+    this.m = m;
+    this.v = v;
+
+    this.v.montar(this.m.tarifarios, this.m.taller);
+    this.refrescarTodosLosPrecios();
+    this.renderizarTodo();
     this.enlazar();
-  }
-
-  enlazar() {
-    const S = q("#sectores");
-    S.addEventListener("change", e => {
-      const a = e.target.dataset.a;
-      if (a === "item" || a === "var") this.v.refrescarPrecio(e.target.closest("details"));
-    });
-    S.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      const a = b.dataset.a;
-      if (a === "add") return this.agregar(b.closest("details"));
-      const ln = b.closest(".ln"); if (!ln) return;
-      const l = this.m.linea(ln.dataset.id); if (!l) return;
-      if (a === "p") l.qty++;
-      else if (a === "m") l.qty = Math.max(1, l.qty - 1);
-      else if (a === "x") this.m.quitar(l.id);
-      this.v.render();
-    });
-    S.addEventListener("input", e => {
-      if (e.target.dataset.a !== "pr") return;
-      const l = this.m.linea(e.target.closest(".ln").dataset.id);
-      if (l) { l.precio = Math.max(0, parseFloat(e.target.value) || 0); this.v.totales(); }
-    });
-
-    ["#cli", "#tel", "#desc", "#hilos", "#pago"].forEach(s => q(s).addEventListener("input", () => this.v.totales()));
-    q("#tal").addEventListener("input", () => { this.m.guardarTaller(q("#tal").value); this.v.totales(); });
-
-    q("#cp").addEventListener("click", () => this.copiar());
-    q("#nuevo").addEventListener("click", () => {
-      this.m.limpiar();
-      ["#cli", "#tel", "#desc"].forEach(s => q(s).value = "");
-      q("#hilos").checked = false; this.v.aviso(""); this.v.render();
-    });
-    q("#reset").addEventListener("click", () => {
-      this.m.olvidarPropios(); this.v.refrescarTodosLosPrecios(); this.v.totales();
-      this.v.aviso("Listo, volvieron los precios del tarifario.");
-    });
-  }
-
-  agregar(det) {
-    const id = det.dataset.t;
-    const cant = Math.max(1, parseInt(q("[data-a=qty]", det).value) || 1);
-    const precio = Math.max(0, parseFloat(q("[data-a=precio]", det).value) || 0);
-    if (id === "insumos") {
-      const campo = q("[data-a=nombre]", det), nombre = campo.value.trim();
-      if (!nombre) { campo.focus(); return; }
-      this.m.agregar(id, nombre, precio, cant);
-      campo.value = ""; q("[data-a=precio]", det).value = "";
-    } else {
-      const s = this.v.seleccion(det);
-      const nombre = s.it.mostrar + (s.vs.length ? " (" + s.t.variantes[s.v] + ")" : "");
-      if (q("[data-a=guardar]", det).checked) this.m.recordar(s.t, s.it, s.v, precio);
-      this.m.agregar(id, nombre, precio, cant);
-      q("[data-a=guardar]", det).checked = false;
-    }
-    q("[data-a=qty]", det).value = 1;
-    this.v.render();
-  }
-
-  async copiar() {
-    const t = q("#msg").textContent; let ok = false;
-    try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
-    if (!ok) {
-      try {
-        const r = document.createRange(); r.selectNodeContents(q("#msg"));
-        const s = getSelection(); s.removeAllRanges(); s.addRange(r); ok = document.execCommand("copy");
-      } catch (e) {}
-    }
-    this.v.aviso(ok ? "Texto copiado." : "No se pudo copiar. Mantené apretado el texto para seleccionarlo.");
-  }
 }
 
-window.addEventListener("DOMContentLoaded", () => { const m = new Modelo(); new Controlador(m, new Vista(m)); });
+Controlador.prototype.enlazar = function()
+{
+    this.v.vincularEventos({
+        alCambiarSeleccion: this.alCambiarSeleccion.bind(this),
+        alAgregar: this.alAgregar.bind(this),
+        alCambiarCantidad: this.alCambiarCantidad.bind(this),
+        alCambiarPrecio: this.alCambiarPrecio.bind(this),
+        alQuitarLinea: this.alQuitarLinea.bind(this),
+        alCambiarParametros: this.actualizarTotales.bind(this),
+        alCambiarTaller: this.alCambiarTaller.bind(this),
+        alCopiar: this.alCopiar.bind(this),
+        alNuevo: this.alNuevo.bind(this),
+        alResetearPrecios: this.alResetearPrecios.bind(this)
+    });
+};
+
+Controlador.prototype.armarOpcionesVariantes = function(t, vs)
+{
+    let opciones = [];
+    let i;
+    for (i = 0; i < vs.length; i++)
+    {
+        opciones.push({
+            indice: vs[i],
+            etiqueta: t.variantes[vs[i]]
+        });
+    }
+    return opciones;
+};
+
+Controlador.prototype.alCambiarSeleccion = function(tarifarioId)
+{
+    if (tarifarioId === "insumos")
+    {
+        return;
+    }
+    let sel = this.v.leerSeleccion(tarifarioId);
+    if (!sel)
+    {
+        return;
+    }
+    let par = this.m.itemPorIndice(tarifarioId, sel.gi, sel.ii);
+    if (!par)
+    {
+        return;
+    }
+    let vs = this.m.variantesDe(par.it);
+    let opciones = this.armarOpcionesVariantes(par.t, vs);
+    let vActual = 0;
+    if (vs.length > 0)
+    {
+        if (vs.indexOf(sel.v) >= 0)
+        {
+            vActual = sel.v;
+        }
+        else
+        {
+            vActual = vs[0];
+        }
+    }
+    let precioActual = this.m.precio(par.t, par.it, vActual);
+    this.v.actualizarPrecioSeccion(tarifarioId, opciones, precioActual);
+};
+
+Controlador.prototype.refrescarTodosLosPrecios = function()
+{
+    let i;
+    for (i = 0; i < this.m.tarifarios.length; i++)
+    {
+        this.alCambiarSeleccion(this.m.tarifarios[i].id);
+    }
+};
+
+Controlador.prototype.alAgregar = function(tarifarioId)
+{
+    let sel = this.v.leerSeleccion(tarifarioId);
+    if (!sel)
+    {
+        return;
+    }
+
+    if (tarifarioId === "insumos")
+    {
+        if (!sel.nombre)
+        {
+            this.v.enfocarNombreInsumo();
+            return;
+        }
+        this.m.agregar(tarifarioId, sel.nombre, sel.precio, sel.qty);
+        this.v.resetearFormularioSeccion(tarifarioId);
+        this.renderizarTodo();
+        return;
+    }
+
+    let par = this.m.itemPorIndice(tarifarioId, sel.gi, sel.ii);
+    if (!par)
+    {
+        return;
+    }
+    let vs = this.m.variantesDe(par.it);
+    let nombre = par.it.mostrar;
+    if (vs.length > 0)
+    {
+        nombre += " (" + par.t.variantes[sel.v] + ")";
+    }
+    if (sel.guardar)
+    {
+        this.m.recordar(par.t, par.it, sel.v, sel.precio);
+    }
+    this.m.agregar(tarifarioId, nombre, sel.precio, sel.qty);
+    this.v.resetearFormularioSeccion(tarifarioId);
+    this.renderizarTodo();
+};
+
+Controlador.prototype.alCambiarCantidad = function(id, delta)
+{
+    this.m.cambiarCantidad(id, delta);
+    this.renderizarTodo();
+};
+
+Controlador.prototype.alCambiarPrecio = function(id, nuevoPrecio)
+{
+    this.m.cambiarPrecio(id, nuevoPrecio);
+    this.actualizarTotales();
+};
+
+Controlador.prototype.alQuitarLinea = function(id)
+{
+    this.m.quitar(id);
+    this.renderizarTodo();
+};
+
+Controlador.prototype.alCambiarTaller = function()
+{
+    let campos = this.v.leerCampos();
+    this.m.guardarTaller(campos.taller);
+    this.actualizarTotales();
+};
+
+Controlador.prototype.alNuevo = function()
+{
+    this.m.limpiar();
+    this.v.limpiarCamposCliente();
+    this.v.aviso("");
+    this.renderizarTodo();
+};
+
+Controlador.prototype.alResetearPrecios = function()
+{
+    this.m.olvidarPropios();
+    this.refrescarTodosLosPrecios();
+    this.actualizarTotales();
+    this.v.aviso("Listo, volvieron los precios del tarifario.");
+};
+
+Controlador.prototype.alCopiar = async function()
+{
+    let texto = this.v.obtenerTextoMensaje();
+    let ok = false;
+    try
+    {
+        await navigator.clipboard.writeText(texto);
+        ok = true;
+    }
+    catch (e)
+    {
+        ok = false;
+    }
+    if (!ok)
+    {
+        try
+        {
+            this.v.seleccionarMensajeParaCopia();
+            ok = document.execCommand("copy");
+        }
+        catch (e)
+        {
+            ok = false;
+        }
+    }
+    if (ok)
+    {
+        this.v.aviso("Texto copiado.");
+    }
+    else
+    {
+        this.v.aviso("No se pudo copiar. Mantené apretado el texto para seleccionarlo.");
+    }
+};
+
+Controlador.prototype.renderizarTodo = function()
+{
+    let sectores = this.m.sectores();
+    let datosLineas = [];
+    let i;
+    for (i = 0; i < sectores.length; i++)
+    {
+        datosLineas.push({
+            id: sectores[i].id,
+            nombre: sectores[i].nombre,
+            lineas: this.m.delSector(sectores[i].id)
+        });
+    }
+    this.v.renderLineas(datosLineas);
+    this.actualizarTotales();
+};
+
+Controlador.prototype.actualizarTotales = function()
+{
+    let campos = this.v.leerCampos();
+    let resumen = this.m.obtenerDatosResumen(campos);
+    this.v.renderTotales(resumen);
+};
+
+window.addEventListener("DOMContentLoaded", function()
+{
+    let modelo = new Modelo();
+    let vista = new Vista();
+    new Controlador(modelo, vista);
+});
