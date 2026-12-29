@@ -625,7 +625,7 @@ Vista.prototype.renderTotales = function(resumen)
 
     msg = this.formatearMensaje(resumen);
     this.elMsg.textContent = msg;
-    this.elWa.href = "https://wa.me/" + resumen.telefonoNormalizado + "?text=" + encodeURIComponent(msg);
+    this.elWa.href = "https://api.whatsapp.com/send?phone=" + resumen.telefonoNormalizado + "&text=" + encodeURIComponent(msg);
 
     if (resumen.cantidadPropios > 0)
     {
