@@ -9,13 +9,13 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ffe6ec">
 <style>
-:root{--bg:#eef1f5;--card:#fff;--ink:#1c2333;--mut:#5d6679;--line:#d9dee7;--acc:#2f4b7c;--acc-ink:#fff;--soft:#e4eaf5;--tape:#f4c430;--tape-ink:#2a2200;--bad:#b3261e;
+:root{--bg:#fff3f6;--card:#fff;--ink:#1c2333;--mut:#5d6679;--line:#f2d3dc;--acc:#c2547a;--acc-ink:#fff;--soft:#fde4ec;--tape:#f4c430;--tape-ink:#2a2200;--bad:#b3261e;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151e;--card:#1a2030;--ink:#e8ecf4;--mut:#9aa4b8;--line:#2d3548;--acc:#8fb0ee;--acc-ink:#0d1626;--soft:#222b40;--bad:#f2b8b5;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#11151e;--card:#1a2030;--ink:#e8ecf4;--mut:#9aa4b8;--line:#2d3548;--acc:#8fb0ee;--acc-ink:#0d1626;--soft:#222b40;--bad:#f2b8b5;color-scheme:dark}
+@media (prefers-color-scheme:dark){body{background:linear-gradient(180deg,#34202a,var(--bg) 320px);background-attachment:fixed}.btn.alt{background:var(--soft)}:root:not([data-theme="light"]){--bg:#1d1419;--card:#2a1d24;--ink:#e8ecf4;--mut:#9aa4b8;--line:#4a3340;--acc:#f0a3bf;--acc-ink:#3a0d1f;--soft:#3a2230;--bad:#f2b8b5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1419;--card:#2a1d24;--ink:#e8ecf4;--mut:#9aa4b8;--line:#4a3340;--acc:#f0a3bf;--acc-ink:#3a0d1f;--soft:#3a2230;--bad:#f2b8b5;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:linear-gradient(180deg,#ffe9f0,var(--bg) 320px);background-attachment:fixed;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:620px;margin:0 auto;padding:18px 14px 40px}
 h1{font:700 28px/1.15 Georgia,"Iowan Old Style",serif;margin:6px 0 2px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
@@ -29,8 +29,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a.btn:focus-visibl
 .add{display:flex;gap:8px;align-items:stretch}
 .add select{flex:1;margin:0;min-width:0}
 .add input{width:64px;margin:0;text-align:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border:0;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-weight:700;cursor:pointer;text-decoration:none}
-.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border:0;border-radius:10px;background:linear-gradient(135deg,#f9bdd1,#e787aa);color:#3a0d1f;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.alt{background:linear-gradient(135deg,#fff0f5,var(--soft));color:var(--ink);border:1px solid var(--line)}
 .ln{border-top:1px solid var(--line);padding:10px 0}
 .ln:first-child{border-top:0}
 .nm{font-weight:600;margin-bottom:6px}
@@ -72,6 +72,9 @@ details.sec[open]>summary::after{content:"−"}
 .body>.btn{width:100%;margin:2px 0 8px}
 .tr.sub{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;font-weight:600}
 h3{font:700 15px Georgia,serif;margin:14px 0 8px}
+footer.cred{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0;padding:0 8px}
+footer.cred a{color:var(--acc);font-weight:600;text-decoration:none}
+footer.cred a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -120,6 +123,7 @@ h3{font:700 15px Georgia,serif;margin:14px 0 8px}
 <p class="note" id="nprop" style="margin:0 0 10px"></p>
 <button class="btn alt" id="reset" type="button">Volver a los precios del tarifario</button>
 </section>
+<footer class="cred">Desarrollado por <a href="https://instagram.com/" target="_blank" rel="noopener">Silvana Luzuriaga</a></footer>
 </main>
 <script src="tarifarios.js"></script>
 <script src="model.js"></script>
