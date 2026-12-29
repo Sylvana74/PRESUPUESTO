@@ -6,6 +6,7 @@ function Modelo()
     this.sig = 1;
     this.propios = this.leer("precios-propios") || {};
     this.taller = this.leer("taller") || "";
+    this.alias = this.leer("alias") || "";
 
     var i;
     for (i = 0; i < TARIFARIOS.length; i++)
@@ -215,6 +216,12 @@ Modelo.prototype.guardarTaller = function(s)
     this.guardar("taller", s);
 };
 
+Modelo.prototype.guardarAlias = function(s)
+{
+    this.alias = s;
+    this.guardar("alias", s);
+};
+
 Modelo.prototype.agregar = function(s, nombre, precio, qty)
 {
     let i;
@@ -394,6 +401,7 @@ Modelo.prototype.obtenerDatosResumen = function(campos)
     return {
         fecha: new Date().toLocaleDateString("es-AR"),
         taller: campos.taller,
+        alias: campos.alias,
         cliente: campos.cliente,
         pago: campos.pago,
         telefonoNormalizado: this.normalizarTelefonoAR(campos.tel),

@@ -32,6 +32,7 @@ function Vista()
     this.elCli = document.querySelector("#cli");
     this.elTel = document.querySelector("#tel");
     this.elTal = document.querySelector("#tal");
+    this.elAli = document.querySelector("#ali");
     this.elHilos = document.querySelector("#hilos");
     this.elPago = document.querySelector("#pago");
     this.elDesc = document.querySelector("#desc");
@@ -46,7 +47,7 @@ function Vista()
     this.elOk = document.querySelector("#ok");
 }
 
-Vista.prototype.montar = function(tarifarios, taller)
+Vista.prototype.montar = function(tarifarios, taller, alias)
 {
     let i;
     vaciarEl(this.elSectores);
@@ -56,6 +57,7 @@ Vista.prototype.montar = function(tarifarios, taller)
     }
     this.elSectores.appendChild(this.crearSeccionInsumos());
     this.elTal.value = taller || "";
+    this.elAli.value = alias || "";
 };
 
 Vista.prototype.crearCabecera = function(id, nombre)
@@ -422,6 +424,7 @@ Vista.prototype.leerCampos = function()
     return {
         cliente: this.elCli.value.trim(),
         taller: this.elTal.value.trim(),
+        alias: this.elAli.value.trim(),
         tel: this.elTel.value,
         hilos: this.elHilos.checked,
         pago: this.elPago.value,
@@ -506,6 +509,10 @@ Vista.prototype.formatearMensaje = function(resumen)
     if (resumen.pago !== "A convenir")
     {
         m += "💳 Forma de pago: " + resumen.pago + "\n";
+    }
+    if (resumen.pago === "Transferencia" && resumen.alias)
+    {
+        m += "🏦 Alias para transferir: " + resumen.alias + "\n";
     }
     return m + "\n¡Gracias por tu consulta! 🙌";
 };
@@ -732,6 +739,7 @@ Vista.prototype.vincularEventos = function(handlers)
     }
 
     this.elTal.addEventListener("input", handlers.alCambiarTaller);
+    this.elAli.addEventListener("input", handlers.alCambiarAlias);
     this.elCp.addEventListener("click", handlers.alCopiar);
     this.elNuevo.addEventListener("click", handlers.alNuevo);
     this.elReset.addEventListener("click", handlers.alResetearPrecios);

@@ -4,7 +4,7 @@ function Controlador(m, v)
     this.m = m;
     this.v = v;
 
-    this.v.montar(this.m.tarifarios, this.m.taller);
+    this.v.montar(this.m.tarifarios, this.m.taller, this.m.alias);
     this.refrescarTodosLosPrecios();
     this.renderizarTodo();
     this.enlazar();
@@ -20,6 +20,7 @@ Controlador.prototype.enlazar = function()
         alQuitarLinea: this.alQuitarLinea.bind(this),
         alCambiarParametros: this.actualizarTotales.bind(this),
         alCambiarTaller: this.alCambiarTaller.bind(this),
+        alCambiarAlias: this.alCambiarAlias.bind(this),
         alCopiar: this.alCopiar.bind(this),
         alNuevo: this.alNuevo.bind(this),
         alResetearPrecios: this.alResetearPrecios.bind(this)
@@ -146,6 +147,13 @@ Controlador.prototype.alCambiarTaller = function()
 {
     let campos = this.v.leerCampos();
     this.m.guardarTaller(campos.taller);
+    this.actualizarTotales();
+};
+
+Controlador.prototype.alCambiarAlias = function()
+{
+    let campos = this.v.leerCampos();
+    this.m.guardarAlias(campos.alias);
     this.actualizarTotales();
 };
 
